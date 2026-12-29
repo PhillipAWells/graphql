@@ -195,6 +195,19 @@ describe('subscriptions', () => {
 		expect(client.getConnectionState()).toBe('Error');
 	});
 
+	it('does not retry when getToken fails', async () => {
+		const getToken = vi.fn(() => {
+			throw new TypeError('no session');
+		});
+		const { events } = subscribe(withSocket({ getToken }));
+		await vi.advanceTimersByTimeAsync(0);
+		FakeSocket.instances[0]!.open();
+		await vi.advanceTimersByTimeAsync(120_000);
+		expect(events.error).toMatchObject({ code: 'TOKEN_UNAVAILABLE' });
+		expect(getToken).toHaveBeenCalledTimes(1);
+		expect(FakeSocket.instances).toHaveLength(1);
+	});
+
 	it('retries a connection that fails to open', async () => {
 		subscribe(withSocket());
 		await vi.advanceTimersByTimeAsync(0);

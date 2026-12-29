@@ -120,7 +120,8 @@ export function createGraphQLClient(options: IGraphQLClientOptions): IGraphQLCli
 			retryAttempts: SOCKET_RETRY_ATTEMPTS,
 			// Fatal close codes are refused before this is asked. Without it, a failed
 			// connection attempt (an error event, not a close) would not be retried.
-			shouldRetry: () => !disposed,
+			// A `GraphQLClientError` comes from `connectionParams`: see `token`.
+			shouldRetry: (error) => !disposed && !(error instanceof GraphQLClientError),
 			retryWait: (retries) =>
 				new Promise<void>((resolve) => {
 					if (skipNext || disposed) {
