@@ -150,6 +150,28 @@ describe('GraphQLProvider', () => {
 		expect(reset).toHaveBeenCalledOnce();
 	});
 
+	it.each([
+		['another sessionKey', 'b', null],
+		['the same sessionKey', 'a', { me: 'ada' }],
+	])('after a remount with %s, a passed cache holds the right data', async (_name, sessionKey, expected) => {
+		const cache = new InMemoryCache();
+		const view = render(tree({ sessionKey: 'a' }, { cache }));
+		await flush();
+		cache.writeQuery({ query: QUERY, data: { me: 'ada' } });
+		view.unmount();
+		render(tree({ sessionKey }, { cache }));
+		await flush();
+		expect(cache.readQuery({ query: QUERY })).toEqual(expected);
+	});
+
+	it('keeps what a passed cache holds before its first provider', async () => {
+		const cache = new InMemoryCache();
+		cache.writeQuery({ query: QUERY, data: { me: 'ada' } });
+		render(tree({ sessionKey: 'a' }, { cache }));
+		await flush();
+		expect(cache.readQuery({ query: QUERY })).toEqual({ me: 'ada' });
+	});
+
 	it('keeps the client for a new getToken and uses the newest', async () => {
 		const view = render(tree({}, { getToken: () => 'old' }));
 		await flush();

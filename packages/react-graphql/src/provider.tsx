@@ -22,21 +22,23 @@ interface IEntry {
 	value: IGraphQLClient;
 }
 
+// The `sessionKey` each passed cache was last used with. It outlives the providers.
+const cacheSessions = new WeakMap<NonNullable<IGraphQLClientOptions['cache']>, IGraphQLProviderProps['sessionKey']>();
+
 /** Creates the client, provides it to Apollo's hooks and disposes it on unmount. */
 export function GraphQLProvider({ options, sessionKey, fallback = null, children }: IGraphQLProviderProps): ReactNode {
 	const { httpUri, wsUri, cache } = options;
 	const [entry, setEntry] = useState<IEntry | null>(null);
 	const latest = useRef(options);
-	const session = useRef(sessionKey);
 	useLayoutEffect(() => {
 		latest.current = options;
 	});
 
 	useEffect(() => {
 		// A cache passed in outlives the client, and with it the last user's data.
-		if (session.current !== sessionKey) {
-			session.current = sessionKey;
-			void cache?.reset();
+		if (cache) {
+			if (cacheSessions.has(cache) && cacheSessions.get(cache) !== sessionKey) void cache.reset();
+			cacheSessions.set(cache, sessionKey);
 		}
 		const value = createGraphQLClient({
 			httpUri,
