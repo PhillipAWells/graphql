@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generated wrapper > matches the snapshot 1`] = `
+{
+  "content": "type ApolloVariablesOf<T> = T extends TypedDocumentNode<unknown, infer TVariables> ? TVariables : never;
+
+export class ApolloWrapper {
+	readonly client: ApolloClient;
+
+	constructor(client: ApolloClient) {
+		this.client = client;
+	}
+
+	readonly queries = {
+		Me: (variables?: ApolloVariablesOf<typeof MeDocument>) =>
+			this.client.query({ query: MeDocument, ...(variables && { variables }), errorPolicy: 'none' }),
+		getMessage: (variables: ApolloVariablesOf<typeof getMessageDocument>) =>
+			this.client.query({ query: getMessageDocument, variables, errorPolicy: 'none' }),
+		Messages: (variables?: ApolloVariablesOf<typeof MessagesDocument>) =>
+			this.client.query({ query: MessagesDocument, ...(variables && { variables }), errorPolicy: 'none' }),
+	};
+
+	readonly mutations = {
+		delete: (variables: ApolloVariablesOf<typeof deleteDocument>) =>
+			this.client.mutate({ mutation: deleteDocument, variables, errorPolicy: 'none' }),
+	};
+
+	readonly subscriptions = {
+		Posted: (variables?: ApolloVariablesOf<typeof PostedDocument>) =>
+			this.client.subscribe({ query: PostedDocument, ...(variables && { variables }), errorPolicy: 'none' }),
+	};
+}
+",
+  "prepend": [
+    "import type { ApolloClient, TypedDocumentNode } from '@apollo/client';",
+  ],
+}
+`;

@@ -1,0 +1,32 @@
+{
+  "paths": {
+    "http": "/graphql",
+    "ws": "/graphql/ws"
+  },
+  "wsSubprotocol": "graphql-transport-ws",
+  "connectionInitKey": "authorization",
+  "bearerScheme": "Bearer",
+  "errorCodes": [
+    "UNAUTHENTICATED",
+    "FORBIDDEN",
+    "BAD_USER_INPUT",
+    "TOO_MANY_SUBSCRIPTIONS",
+    "TIMEOUT",
+    "INTERNAL"
+  ],
+  "closeCodes": {
+    "rejected": 1002,
+    "notInitialised": 1011,
+    "idleTimeout": 3008,
+    "tokenExpired": 4402,
+    "initTimeout": 4408,
+    "duplicateId": 4409,
+    "tooManyInitRequests": 4429
+  },
+  "timingMs": {
+    "initTimeout": 10000,
+    "clientPing": 15000,
+    "serverIdleTimeout": 60000
+  },
+  "maxMessageBytes": 131072
+}

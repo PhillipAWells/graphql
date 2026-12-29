@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generated hooks > match the snapshot 1`] = `
+{
+  "content": "type ApolloDataOf<T> = T extends { __apiType?: (variables: never) => infer TData } ? TData : never;
+type ApolloVariablesOf<T> = T extends { __apiType?: (variables: infer TVariables) => unknown } ? TVariables : never;
+
+export function useMeQuery(options?: useQuery.Options<ApolloDataOf<typeof MeDocument>, ApolloVariablesOf<typeof MeDocument>>): useQuery.Result<ApolloDataOf<typeof MeDocument>, ApolloVariablesOf<typeof MeDocument>> {
+	return useQuery(MeDocument, options);
+}
+
+export function usegetMessageQuery(options: useQuery.Options<ApolloDataOf<typeof getMessageDocument>, ApolloVariablesOf<typeof getMessageDocument>>): useQuery.Result<ApolloDataOf<typeof getMessageDocument>, ApolloVariablesOf<typeof getMessageDocument>> {
+	return useQuery(getMessageDocument, options);
+}
+
+export function useMessagesQuery(options?: useQuery.Options<ApolloDataOf<typeof MessagesDocument>, ApolloVariablesOf<typeof MessagesDocument>>): useQuery.Result<ApolloDataOf<typeof MessagesDocument>, ApolloVariablesOf<typeof MessagesDocument>> {
+	return useQuery(MessagesDocument, options);
+}
+
+export function usedeleteMutation(options?: useMutation.Options<ApolloDataOf<typeof deleteDocument>, ApolloVariablesOf<typeof deleteDocument>>): useMutation.ResultTuple<ApolloDataOf<typeof deleteDocument>, ApolloVariablesOf<typeof deleteDocument>> {
+	return useMutation<ApolloDataOf<typeof deleteDocument>, ApolloVariablesOf<typeof deleteDocument>>(deleteDocument, options);
+}
+
+export function usePostedSubscription(options?: useSubscription.Options<ApolloDataOf<typeof PostedDocument>, ApolloVariablesOf<typeof PostedDocument>>): useSubscription.Result<ApolloDataOf<typeof PostedDocument>> {
+	return useSubscription(PostedDocument, options);
+}
+",
+  "prepend": [
+    "import { useQuery, useMutation, useSubscription } from '@apollo/client/react';",
+  ],
+}
+`;

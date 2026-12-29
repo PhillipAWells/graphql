@@ -1,0 +1,15 @@
+{
+	"$schema": "http://json-schema.org/schema",
+	"executors": {
+		"build-schema": {
+			"implementation": "./dist/executors/build-schema/executor",
+			"schema": "./executors/build-schema/schema.json",
+			"description": "Writes the GraphQL schema that a Rust server prints"
+		},
+		"codegen": {
+			"implementation": "./dist/executors/codegen/executor",
+			"schema": "./executors/codegen/schema.json",
+			"description": "Runs GraphQL Code Generator with the node or react preset"
+		}
+	}
+}

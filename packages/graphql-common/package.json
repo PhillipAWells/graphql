@@ -1,0 +1,86 @@
+{
+  "name": "@pawells/graphql-common",
+  "displayName": "GraphQL Common",
+  "description": "Apollo Client 4 factory, wire contract and Relay types for GraphQL clients",
+  "version": "4.0.0",
+  "license": "MIT",
+  "author": "Aaron Wells",
+  "homepage": "https://github.com/PhillipAWells/graphql/tree/main/packages/graphql-common#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PhillipAWells/graphql.git",
+    "directory": "packages/graphql-common"
+  },
+  "bugs": {
+    "url": "https://github.com/PhillipAWells/graphql/issues"
+  },
+  "funding": "https://github.com/sponsors/PhillipAWells",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!**/*.tsbuildinfo",
+    "README.md",
+    "SPEC.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "graphql",
+    "apollo-client",
+    "relay",
+    "websocket",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "lint": "eslint . && yarn typecheck",
+    "test": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "peerDependencies": {
+    "@apollo/client": "^4.2.0",
+    "graphql": "^16.0.0 || ^17.0.0",
+    "graphql-ws": "^6.0.0",
+    "rxjs": "^7.3.0"
+  },
+  "devDependencies": {
+    "@apollo/client": "^4.2.0",
+    "@eslint/js": "^10.0.0",
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/typed-document-node": "^8.0.0",
+    "@graphql-codegen/typescript-operations": "^7.0.0",
+    "@pawells/graphql-codegen-ts": "workspace:^",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.0.0",
+    "graphql": "^17.0.0",
+    "graphql-ws": "^6.0.0",
+    "prettier": "^3.0.0",
+    "rxjs": "^7.8.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
+  }
+}
