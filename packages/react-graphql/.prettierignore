@@ -1,0 +1,8 @@
+dist
+coverage
+node_modules
+.yarn
+yarn.lock
+CHANGELOG.md
+README.md
+SPEC.md

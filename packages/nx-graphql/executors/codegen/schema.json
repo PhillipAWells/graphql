@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"version": 2,
+	"title": "codegen",
+	"type": "object",
+	"properties": {
+		"schemaFile": { "type": "string", "description": "Schema file, relative to the workspace root" },
+		"documentsGlob": { "type": "string", "description": "Glob of the operation files, relative to the workspace root" },
+		"outputFile": { "type": "string", "description": "TypeScript file to write, relative to the workspace root" },
+		"preset": { "type": "string", "enum": ["node", "react"], "description": "node: a wrapper class. react: hooks" },
+		"config": { "type": "object", "description": "GraphQL Code Generator config. namingConvention is always keep" }
+	},
+	"required": ["schemaFile", "documentsGlob", "outputFile", "preset"],
+	"additionalProperties": false
+}

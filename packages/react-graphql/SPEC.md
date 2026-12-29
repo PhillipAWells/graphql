@@ -1,0 +1,21 @@
+# @pawells/react-graphql specification
+
+## Exports
+
+| Export | Meaning |
+| --- | --- |
+| `GraphQLProvider` | Props `options`, `sessionKey?`, `fallback?`, `children?` |
+| `useConnectionState()` | Current `GraphQLConnectionState` |
+| `useGraphQLReconnect()` | Function that reconnects the socket |
+| `useGraphQLReset()` | Function that clears the cache and reconnects |
+| `createGraphQLClient`, `GraphQLConnectionState` | From `@pawells/graphql-common` |
+
+`options` are those of `createGraphQLClient`.
+
+## Behaviour
+
+- A change of `httpUri`, `wsUri`, `cache` or `sessionKey` disposes the client and creates another. `fallback` shows in between and before the first client, so the children remount.
+- A change of `sessionKey` also resets a passed `cache`.
+- A new `getToken` or `onError` does not replace the client; the newest is used. A new `defaultOptions` applies to the next client only.
+- Invalid options throw while the client is created; an error boundary receives the error.
+- The hooks throw `GraphQLClientError` with code `CONTEXT_NOT_FOUND` outside the provider.

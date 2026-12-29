@@ -1,0 +1,35 @@
+type Message {
+	id: ID!
+	text: String!
+}
+
+type MessageConnection {
+	edges: [MessageEdge!]!
+	pageInfo: PageInfo!
+}
+
+type MessageEdge {
+	cursor: String!
+	node: Message!
+}
+
+type Mutation {
+	postMessage(text: String!): Message!
+}
+
+type PageInfo {
+	endCursor: String
+	hasNextPage: Boolean!
+	hasPreviousPage: Boolean!
+	startCursor: String
+}
+
+type Query {
+	auditLog: [String!]!
+	me: String!
+	messages(after: String, first: Int): MessageConnection!
+}
+
+type Subscription {
+	messagePosted: Message!
+}

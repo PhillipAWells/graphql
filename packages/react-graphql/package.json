@@ -1,0 +1,93 @@
+{
+  "name": "@pawells/react-graphql",
+  "displayName": "React GraphQL",
+  "description": "React provider and hooks for an Apollo Client 4 GraphQL connection",
+  "version": "4.0.0",
+  "license": "MIT",
+  "author": "Aaron Wells",
+  "homepage": "https://github.com/PhillipAWells/graphql/tree/main/packages/react-graphql#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PhillipAWells/graphql.git",
+    "directory": "packages/react-graphql"
+  },
+  "bugs": {
+    "url": "https://github.com/PhillipAWells/graphql/issues"
+  },
+  "funding": "https://github.com/sponsors/PhillipAWells",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!**/*.tsbuildinfo",
+    "README.md",
+    "SPEC.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "graphql",
+    "apollo-client",
+    "react",
+    "hooks",
+    "websocket"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "lint": "eslint . && yarn typecheck",
+    "test": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@pawells/graphql-common": "workspace:^"
+  },
+  "peerDependencies": {
+    "@apollo/client": "^4.2.0",
+    "graphql": "^16.0.0 || ^17.0.0",
+    "graphql-ws": "^6.0.0",
+    "react": ">=19.0.0",
+    "react-dom": ">=19.0.0",
+    "rxjs": "^7.3.0"
+  },
+  "devDependencies": {
+    "@apollo/client": "^4.2.0",
+    "@eslint/js": "^10.0.0",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@vitest/coverage-v8": "^5.0.0",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.0.0",
+    "graphql": "^17.0.0",
+    "graphql-ws": "^6.0.0",
+    "jsdom": "^27.0.0",
+    "prettier": "^3.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rxjs": "^7.8.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
+  }
+}

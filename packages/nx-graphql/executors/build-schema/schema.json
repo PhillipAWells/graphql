@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"version": 2,
+	"title": "build-schema",
+	"type": "object",
+	"properties": {
+		"cargoPackage": { "type": "string", "description": "Cargo package that holds the binary or example" },
+		"bin": { "type": "string", "description": "Binary that prints the schema. Set this or example" },
+		"example": { "type": "string", "description": "Example that prints the schema. Set this or bin" },
+		"args": { "type": "array", "items": { "type": "string" }, "description": "Arguments for the program, for example --sdl" },
+		"features": { "type": "array", "items": { "type": "string" }, "description": "Cargo features to enable" },
+		"outputFile": { "type": "string", "description": "Schema file, relative to the workspace root" },
+		"check": { "type": "boolean", "default": false, "description": "Fail if the file differs, and write nothing" }
+	},
+	"required": ["cargoPackage", "outputFile"],
+	"additionalProperties": false
+}

@@ -35,3 +35,12 @@ GraphQL utilities, code generation and Nx tooling.
 ## Read on demand
 
 - `README.md`: before changing installation or usage.
+
+## Repository rules
+
+- All packages share one version.
+- This repository is public: never name private projects, hosts, email addresses or local paths in a tracked file.
+- When the wire contract changes, change `testdata/vectors/protocol.json` and every package that asserts it together.
+- `testdata/schema.graphql` is the schema of the example server. Regenerate it from that server once it exists; do not let tests depend on anything else in it.
+- Generated client code imports no `@pawells` package.
+- `yarn build` must not need Cargo.
