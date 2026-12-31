@@ -1,13 +1,20 @@
-//! Error codes, and the schema extension that masks errors and bounds execution.
+//! Error codes, and the schema extension that checks documents, masks errors and
+//! bounds execution.
 
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use async_graphql::{
-    ErrorExtensionValues, ErrorExtensions, Response, ServerError,
+    ErrorExtensionValues, ErrorExtensions, Request, Response, ServerError, ServerResult,
+    ValidationResult,
     async_trait::async_trait,
-    extensions::{Extension, ExtensionContext, ExtensionFactory, NextExecute, NextSubscribe},
+    extensions::{
+        Extension, ExtensionContext, ExtensionFactory, NextExecute, NextPrepareRequest,
+        NextSubscribe, NextValidation,
+    },
 };
 use futures_util::{StreamExt, stream::BoxStream};
+
+use crate::{Limits, document};
 
 const CODE_KEY: &str = "code";
 
@@ -66,12 +73,28 @@ fn coded_values(code: ErrorCode) -> ErrorExtensionValues {
     values
 }
 
+/// Cuts a message to at most `max` bytes, marking the cut where there is room.
+pub(crate) fn shorten(message: &mut String, max: usize) {
+    const MARK: &str = "...";
+    if message.len() <= max {
+        return;
+    }
+    let mut end = max.saturating_sub(MARK.len());
+    while !message.is_char_boundary(end) {
+        end -= 1;
+    }
+    message.truncate(end);
+    if max >= MARK.len() {
+        message.push_str(MARK);
+    }
+}
+
 pub(crate) type InternalErrorHook = Arc<dyn Fn(&ServerError) + Send + Sync>;
 
 /// Part of every schema the builder finishes, so both transports behave alike.
 #[derive(Clone)]
 pub(crate) struct Protection {
-    pub(crate) timeout: Duration,
+    pub(crate) limits: Limits,
     pub(crate) on_internal_error: Option<InternalErrorHook>,
 }
 
@@ -101,6 +124,40 @@ impl ExtensionFactory for Protection {
 
 #[async_trait]
 impl Extension for Protection {
+    // Runs before the library parses, validates or measures the document, on
+    // both transports. The document parsed here is the one the library uses.
+    async fn prepare_request(
+        &self,
+        ctx: &ExtensionContext<'_>,
+        request: Request,
+        next: NextPrepareRequest<'_>,
+    ) -> ServerResult<Request> {
+        let mut request = next.run(ctx, request).await?;
+        match document::check(&ctx.schema_env.registry, &mut request, &self.limits) {
+            Ok(()) => Ok(request),
+            // A parse error quotes the line it is on.
+            Err(mut error) => {
+                shorten(&mut error.message, self.limits.max_error_message_bytes);
+                Err(error)
+            }
+        }
+    }
+
+    // The library reports every error it finds, and quotes values in full.
+    async fn validation(
+        &self,
+        ctx: &ExtensionContext<'_>,
+        next: NextValidation<'_>,
+    ) -> Result<ValidationResult, Vec<ServerError>> {
+        next.run(ctx).await.map_err(|mut errors| {
+            errors.truncate(self.limits.max_errors.max(1));
+            for error in &mut errors {
+                shorten(&mut error.message, self.limits.max_error_message_bytes);
+            }
+            errors
+        })
+    }
+
     // Runs once parsing and validation have passed, so every error is from execution.
     async fn execute(
         &self,
@@ -109,7 +166,7 @@ impl Extension for Protection {
         next: NextExecute<'_>,
     ) -> Response {
         let Ok(mut response) =
-            tokio::time::timeout(self.timeout, next.run(ctx, operation_name)).await
+            tokio::time::timeout(self.limits.request_timeout, next.run(ctx, operation_name)).await
         else {
             let mut error = ServerError::new("the request took too long", None);
             error.extensions = Some(coded_values(ErrorCode::Timeout));

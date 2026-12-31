@@ -449,3 +449,139 @@ async fn limits_apply_to_operations() {
         "TIMEOUT"
     );
 }
+
+#[tokio::test]
+async fn a_subscription_has_exactly_one_root_field() {
+    let address = server(|builder| builder).await;
+    let mut client = Client::ready(address).await;
+    for query in [
+        "subscription { a: count(upto: 1) b: count(upto: 1) }",
+        "subscription { count(upto: 1) count(upto: 1) }",
+        "subscription { count(upto: 1) ...F } \
+         fragment F on SubscriptionRoot { b: count(upto: 1) }",
+        "subscription { count(upto: 1) ... { b: count(upto: 1) } }",
+    ] {
+        client.send(subscribe("a", query)).await;
+        let message = client.message().await;
+        let error = message["payload"]["errors"][0]["message"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(
+            error.contains("exactly one root field"),
+            "{query}: {message}"
+        );
+        assert_eq!(client.message().await["type"], "complete");
+    }
+}
+
+#[tokio::test]
+async fn hostile_documents_are_refused_and_the_socket_stays_usable() {
+    let address = server(|builder| builder).await;
+    let mut client = Client::ready(address).await;
+    let mut fan_out = "{ ...F0 }".to_owned();
+    for level in 0..28 {
+        let spread = format!("...F{} ", level + 1).repeat(3);
+        fan_out.push_str(&format!(" fragment F{level} on Query {{ {spread}}}"));
+    }
+    fan_out.push_str(" fragment F28 on Query { __typename }");
+    for (query, expected) in [
+        (fan_out.as_str(), "too many selections"),
+        ("query($v: [Nope] = [1]) { hello }", "Unknown type"),
+    ] {
+        client.send(subscribe("a", query)).await;
+        let message = client.message().await;
+        let error = message["payload"]["errors"][0]["message"].as_str();
+        assert!(error.unwrap_or_default().contains(expected), "{message}");
+        assert_eq!(client.message().await["type"], "complete");
+    }
+    client.send(subscribe("a", "{ hello }")).await;
+    assert_eq!(client.message().await["payload"]["data"]["hello"], "world");
+}
+
+#[tokio::test]
+async fn a_long_operation_id_closes() {
+    let address = server(|builder| builder).await;
+    let mut client = Client::ready(address).await;
+    let id = "i".repeat(10_000);
+    client.send(subscribe(&id, "{ hello }")).await;
+    client.closed_with("rejected").await;
+}
+
+impl Client {
+    async fn is_open(&mut self) {
+        self.send(json!({ "type": "ping" })).await;
+        assert_eq!(self.message().await, json!({ "type": "pong" }));
+    }
+}
+
+#[tokio::test]
+async fn a_new_socket_evicts_the_oldest_unacknowledged_one() {
+    let address = server(|builder| builder).await;
+    let mut silent = Vec::new();
+    for _ in 0..128 {
+        silent.push(Client::open(address).await);
+    }
+    let _newest = Client::ready(address).await;
+
+    silent[0].closed_with("initTimeout").await;
+    silent[1].is_open().await;
+}
+
+#[tokio::test]
+async fn an_acknowledged_socket_is_never_evicted() {
+    let address = limited(|limits| limits.max_unacknowledged_connections = 1).await;
+    let mut acknowledged = Client::ready(address).await;
+    let mut silent = Client::open(address).await;
+    let mut newer = Client::open(address).await;
+
+    silent.closed_with("initTimeout").await;
+    acknowledged.is_open().await;
+    newer.send(init(Some("good"))).await;
+    assert_eq!(newer.message().await["type"], "connection_ack");
+
+    // A socket that was rejected leaves no slot behind.
+    let mut rejected = Client::open(address).await;
+    rejected.send(init(Some("wrong"))).await;
+    rejected.closed_with("rejected").await;
+    let _last = Client::ready(address).await;
+    newer.is_open().await;
+}
+
+#[tokio::test]
+async fn silent_sockets_give_way_when_every_connection_is_taken() {
+    let address = limited(|limits| limits.max_connections = 2).await;
+    let protocol = text("wsSubprotocol");
+    let _first = Client::ready(address).await;
+    let mut silent = Client::open(address).await;
+    let _second = Client::ready(address).await;
+
+    silent.closed_with("initTimeout").await;
+    assert_eq!(status(connect(address, Some(&protocol)).await), 503);
+}
+
+/// The library puts the offending value in the reason of its close frame, which
+/// may not be longer than 123 bytes.
+#[tokio::test]
+async fn a_payload_of_the_wrong_shape_closes_with_a_short_reason() {
+    let address = server(|builder| builder).await;
+    let mut client = Client::ready(address).await;
+    let payload = json!({ "query": "{ hello }", "variables": "x".repeat(10_000) });
+    client
+        .send(json!({ "type": "subscribe", "id": "a", "payload": payload }))
+        .await;
+    client.closed_with("rejected").await;
+}
+
+#[tokio::test]
+async fn an_unknown_fragment_at_a_subscription_root_is_named() {
+    let address = server(|builder| builder).await;
+    let mut client = Client::ready(address).await;
+    client
+        .send(subscribe("a", "subscription { ...Nope }"))
+        .await;
+    let message = client.message().await;
+    assert_eq!(
+        message["payload"]["errors"][0]["message"],
+        "Unknown fragment: \"Nope\""
+    );
+}
