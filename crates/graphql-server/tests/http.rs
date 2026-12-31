@@ -40,6 +40,18 @@ fn the_default_limits_are_the_documented_ones() {
     assert_eq!(limits.max_complexity, 1000);
     assert_eq!(limits.max_directives, 8);
     assert_eq!(limits.max_recursion, 32);
+    assert_eq!(limits.max_nesting, 64);
+    assert_eq!(limits.max_selections, 10_000);
+    assert_eq!(limits.max_arguments, 64);
+    assert_eq!(limits.max_input_bytes, 4_194_304);
+    assert_eq!(limits.max_variables, 100);
+    assert_eq!(limits.max_operations, 10);
+    assert_eq!(limits.max_fragments, 128);
+    assert_eq!(limits.max_name_length, 256);
+    assert_eq!(limits.max_errors, 50);
+    assert_eq!(limits.max_error_message_bytes, 1024);
+    assert_eq!(limits.max_operation_id_bytes, 128);
+    assert_eq!(limits.max_unacknowledged_connections, 128);
     assert_eq!(limits.max_body_bytes, 131_072);
     assert_eq!(limits.max_message_bytes, 131_072);
     assert_eq!(limits.request_timeout, Duration::from_secs(30));

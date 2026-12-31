@@ -24,11 +24,11 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use futures_channel::mpsc;
-use futures_util::{SinkExt, StreamExt, stream::SplitSink};
+use futures_util::{SinkExt, Stream, StreamExt, stream::SplitSink};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use tokio::{
-    sync::OwnedSemaphorePermit,
+    sync::oneshot,
     time::{Instant, sleep_until, timeout},
 };
 
@@ -36,11 +36,24 @@ use crate::{
     AuthError, BearerToken, ErrorCode,
     auth::authenticate,
     config::{CONNECTION_INIT_KEY, WS_SUBPROTOCOL, close_code},
+    error::shorten,
     server::AppState,
+    sockets::Ticket,
 };
 
 /// How long to wait for the client to answer a close frame.
 const CLOSE_DRAIN: Duration = Duration::from_secs(1);
+
+/// The same for an evicted socket, which no longer counts against any limit.
+const EVICTED_DRAIN: Duration = Duration::from_millis(100);
+
+/// The longest reason that fits into a close frame.
+const MAX_CLOSE_REASON: usize = 123;
+
+const EVICTED: (u16, &str) = (
+    close_code::INIT_TIMEOUT,
+    "too many connections are being set up",
+);
 
 #[derive(Serialize, Deserialize)]
 struct Envelope {
@@ -72,6 +85,7 @@ struct Session {
     init_received: bool,
     acknowledged: bool,
     max_operations: usize,
+    max_id_bytes: usize,
     last_id: u64,
     /// Running operations: the client's ID to ours.
     by_client: HashMap<String, String>,
@@ -104,6 +118,9 @@ impl Session {
                 let Some(client_id) = message.id.take() else {
                     return invalid;
                 };
+                if client_id.len() > self.max_id_bytes {
+                    return Action::Close(close_code::REJECTED, "the ID is too long");
+                }
                 if self.by_client.contains_key(&client_id) {
                     return Action::Close(close_code::DUPLICATE_ID, "the ID is in use");
                 }
@@ -172,6 +189,43 @@ fn offers_protocol(headers: &HeaderMap) -> bool {
         .any(|protocol| protocol.trim() == WS_SUBPROTOCOL)
 }
 
+/// What the client sends, and the queue from the session to the library.
+///
+/// The queue has one slot, and the client is read only through [`Self::read`]:
+/// only as fast as the library takes over, or a client that starts and cancels
+/// operations could queue without bound.
+struct ClientInput<S> {
+    client: S,
+    library: mpsc::Sender<Message>,
+}
+
+impl<S: Stream + Unpin> ClientInput<S> {
+    fn new(client: S) -> (Self, mpsc::Receiver<Message>) {
+        let (library, queued) = mpsc::channel(0);
+        (Self { client, library }, queued)
+    }
+
+    /// The next item from the client, read only once the queue has room.
+    async fn read(&mut self) -> Option<S::Item> {
+        // A library that has gone is noticed when a message is forwarded.
+        let _ = poll_fn(|cx| self.library.poll_ready(cx)).await;
+        self.client.next().await
+    }
+
+    /// Queues a message; `false` if it cannot be taken.
+    fn forward(&mut self, text: String) -> bool {
+        self.library.try_send(Message::Text(text.into())).is_ok()
+    }
+
+    /// Discards what the client still sends, until it closes.
+    async fn drain<T, E>(&mut self)
+    where
+        S: Stream<Item = Result<T, E>>,
+    {
+        while let Some(Ok(_)) = self.client.next().await {}
+    }
+}
+
 /// The library's protocol value, which can only be made by its extractor.
 async fn library_protocol() -> Result<GraphQLProtocol, StatusCode> {
     let mut parts = axum::http::Request::new(()).into_parts().0;
@@ -194,31 +248,49 @@ pub(crate) async fn handle<E: Executor>(
         Ok(protocol) => protocol,
         Err(status) => return status.into_response(),
     };
-    let Ok(permit) = state.connections.clone().try_acquire_owned() else {
+    let Some((ticket, evicted)) = state.sockets.admit() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "too many connections").into_response();
     };
     upgrade
         .max_message_size(state.limits.max_message_bytes)
         .max_frame_size(state.limits.max_message_bytes)
         .protocols([WS_SUBPROTOCOL])
-        .on_upgrade(move |socket| serve(socket, state, protocol, permit))
+        .on_upgrade(move |socket| serve(socket, state, protocol, ticket, evicted))
 }
 
 async fn send(sink: &mut SplitSink<WebSocket, Message>, message: Message, limit: Duration) -> bool {
     matches!(timeout(limit, sink.send(message)).await, Ok(Ok(())))
 }
 
+/// Sends to a client that may not be acknowledged yet. Such a socket stops
+/// waiting for a client that does not read as soon as it is evicted.
+async fn send_unless_evicted(
+    sink: &mut SplitSink<WebSocket, Message>,
+    message: Message,
+    limit: Duration,
+    evicted: &mut oneshot::Receiver<()>,
+    acknowledged: bool,
+) -> bool {
+    tokio::select! {
+        sent = send(sink, message, limit) => sent,
+        Ok(()) = evicted, if !acknowledged => false,
+    }
+}
+
 async fn serve<E: Executor>(
     socket: WebSocket,
     state: Arc<AppState<E>>,
     protocol: GraphQLProtocol,
-    _permit: OwnedSemaphorePermit,
+    ticket: Ticket,
+    mut evicted: oneshot::Receiver<()>,
 ) {
+    // Held until the acknowledgement, or until the connection ends without one.
+    let mut ticket = Some(ticket);
+    let mut _connection = None;
+    let mut drain = CLOSE_DRAIN;
     let limits = state.limits.clone();
-    let (mut sink, mut stream) = socket.split();
-    // One slot: the client is read only as fast as the library takes over, or a
-    // client that starts and cancels operations could queue without bound.
-    let (mut to_library, from_session) = mpsc::channel::<Message>(0);
+    let (mut sink, stream) = socket.split();
+    let (mut input, from_session) = ClientInput::new(stream);
     let (library_sink, mut from_library) = mpsc::channel::<Message>(0);
     let expires_at = Arc::new(OnceLock::<SystemTime>::new());
 
@@ -258,6 +330,7 @@ async fn serve<E: Executor>(
 
     let mut session = Session {
         max_operations: limits.max_subscriptions_per_connection,
+        max_id_bytes: limits.max_operation_id_bytes,
         ..Session::default()
     };
     let started = Instant::now();
@@ -273,6 +346,10 @@ async fn serve<E: Executor>(
         }
         tokio::select! {
             () = sleep_until(expiry.unwrap_or(started)), if expiry.is_some() => {}
+            Ok(()) = &mut evicted, if !session.acknowledged => {
+                drain = EVICTED_DRAIN;
+                break Some(EVICTED);
+            }
             () = sleep_until(init_deadline), if !session.acknowledged => {
                 break Some((close_code::INIT_TIMEOUT, "connection initialisation timeout"));
             }
@@ -280,11 +357,7 @@ async fn serve<E: Executor>(
                 break Some((close_code::IDLE_TIMEOUT, "timeout"));
             }
             () = &mut library, if !library_done => library_done = true,
-            incoming = async {
-                // A library that has gone is noticed when a message is forwarded.
-                let _ = poll_fn(|cx| to_library.poll_ready(cx)).await;
-                stream.next().await
-            } => {
+            incoming = input.read() => {
                 let action = match incoming {
                     Some(Ok(message @ (Message::Text(_) | Message::Binary(_)))) => {
                         session.incoming(&message.into_data())
@@ -297,12 +370,17 @@ async fn serve<E: Executor>(
                 idle_deadline = Instant::now() + limits.idle_timeout;
                 match action {
                     Action::Forward(text) => {
-                        if to_library.try_send(Message::Text(text.into())).is_err() {
+                        if !input.forward(text) {
                             break None;
                         }
                     }
                     Action::Reply(text) => {
-                        if !send(&mut sink, Message::Text(text.into()), limits.idle_timeout).await {
+                        let reply = Message::Text(text.into());
+                        let wait = limits.idle_timeout;
+                        let acknowledged = session.acknowledged;
+                        if !send_unless_evicted(&mut sink, reply, wait, &mut evicted, acknowledged)
+                            .await
+                        {
                             break None;
                         }
                     }
@@ -317,8 +395,21 @@ async fn serve<E: Executor>(
                         None => continue,
                     },
                     // The library rejects a token with a close frame.
-                    Some(close @ Message::Close(_)) => {
-                        send(&mut sink, close, limits.idle_timeout).await;
+                    // It may quote the message, which makes it too long to send.
+                    Some(Message::Close(frame)) => {
+                        let frame = frame.map(|frame| {
+                            let mut reason = frame.reason.as_str().to_owned();
+                            shorten(&mut reason, MAX_CLOSE_REASON);
+                            CloseFrame {
+                                code: frame.code,
+                                reason: reason.into(),
+                            }
+                        });
+                        let close = Message::Close(frame);
+                        let wait = limits.idle_timeout;
+                        let acknowledged = session.acknowledged;
+                        send_unless_evicted(&mut sink, close, wait, &mut evicted, acknowledged)
+                            .await;
                         break None;
                     }
                     Some(_) => continue,
@@ -327,6 +418,15 @@ async fn serve<E: Executor>(
                 // The token may have expired while this message was awaited.
                 if expiry.is_some_and(|at| at <= Instant::now()) {
                     continue;
+                }
+                // Eviction and acknowledgement exclude each other: whichever
+                // of the two comes first decides.
+                if session.acknowledged && let Some(ticket) = ticket.take() {
+                    let Some(connection) = ticket.acknowledge() else {
+                        drain = EVICTED_DRAIN;
+                        break Some(EVICTED);
+                    };
+                    _connection = Some(connection);
                 }
                 if session.acknowledged && expiry.is_none() {
                     expiry = expires_at.get().map(|at| {
@@ -347,11 +447,38 @@ async fn serve<E: Executor>(
             code,
             reason: reason.into(),
         };
-        send(&mut sink, Message::Close(Some(frame)), CLOSE_DRAIN).await;
+        send(&mut sink, Message::Close(Some(frame)), drain).await;
     }
     // Reading until the client closes keeps the close frame from being lost.
-    let _ = timeout(CLOSE_DRAIN, async {
-        while let Some(Ok(_)) = stream.next().await {}
-    })
-    .await;
+    let _ = timeout(drain, input.drain()).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use futures_util::stream;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn the_client_is_not_read_while_the_library_is_busy() {
+        let read = AtomicUsize::new(0);
+        let client = stream::iter(0..1000).inspect(|_| {
+            read.fetch_add(1, Ordering::Relaxed);
+        });
+        let (mut input, mut library) = ClientInput::new(client);
+        let patience = Duration::from_millis(50);
+
+        // The library takes nothing: one message is queued and reading stops.
+        while let Ok(Some(_)) = timeout(patience, input.read()).await {
+            assert!(input.forward(String::new()));
+        }
+        assert_eq!(read.load(Ordering::Relaxed), 1);
+
+        // It takes that one, and the next item is read.
+        assert!(library.next().await.is_some());
+        let next = timeout(patience, input.read()).await;
+        assert_eq!(next.ok().flatten(), Some(1));
+    }
 }

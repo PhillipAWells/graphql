@@ -2,19 +2,19 @@
 
 use std::sync::Arc;
 
-use async_graphql::{ObjectType, Schema, SchemaBuilder, ServerError, SubscriptionType};
-use axum::{
-    Router,
-    routing::{get, post},
-};
-use tokio::sync::Semaphore;
-
 use crate::{
     Authenticator, HTTP_PATH, Limits, WS_PATH,
     auth::ErasedAuthenticator,
     config::INTROSPECTION_DEPTH,
     error::{InternalErrorHook, Protection},
-    http, ws,
+    http,
+    sockets::Sockets,
+    ws,
+};
+use async_graphql::{ObjectType, Schema, SchemaBuilder, ServerError, SubscriptionType};
+use axum::{
+    Router,
+    routing::{get, post},
 };
 
 /// What the handlers share.
@@ -23,7 +23,7 @@ pub(crate) struct AppState<E> {
     pub(crate) authenticator: Arc<dyn ErasedAuthenticator>,
     pub(crate) allow_anonymous: bool,
     pub(crate) limits: Limits,
-    pub(crate) connections: Arc<Semaphore>,
+    pub(crate) sockets: Arc<Sockets>,
 }
 
 /// Entry point of the crate.
@@ -109,7 +109,7 @@ where
             .limit_directives(limits.max_directives)
             .limit_recursive_depth(limits.max_recursion)
             .extension(Protection {
-                timeout: limits.request_timeout,
+                limits: limits.clone(),
                 on_internal_error: self.on_internal_error,
             });
         if !self.introspection {
@@ -121,9 +121,10 @@ where
             executor: schema.clone(),
             authenticator: self.authenticator,
             allow_anonymous: self.allow_anonymous,
-            connections: Arc::new(Semaphore::new(
-                limits.max_connections.min(Semaphore::MAX_PERMITS),
-            )),
+            sockets: Sockets::new(
+                limits.max_connections,
+                limits.max_unacknowledged_connections,
+            ),
             limits,
         });
         let router = Router::new()

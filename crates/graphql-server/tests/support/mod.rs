@@ -65,6 +65,19 @@ impl Query {
         "world"
     }
 
+    async fn sum(&self, values: Vec<i64>) -> i64 {
+        values.iter().sum()
+    }
+
+    async fn echo(&self, value: String) -> String {
+        value
+    }
+
+    #[graphql(complexity = "usize::try_from(first).unwrap_or(0) * child_complexity")]
+    async fn items(&self, first: i32) -> Vec<Node> {
+        (0..first.clamp(0, 10)).map(|_| Node).collect()
+    }
+
     async fn node(&self) -> Node {
         Node
     }
