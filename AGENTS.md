@@ -24,6 +24,13 @@
 - Use Yarn Berry only.
 - Support all Node LTS versions that are not end-of-life.
 - Publish only through CI.
+
+### Rust
+
+- Use the latest stable Rust.
+- Format with `rustfmt`.
+- Treat Clippy warnings as errors.
+- Publish nothing to crates.io.
 <!-- <<< baseline -->
 
 ## Project
