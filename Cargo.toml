@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+# One version for the whole repository: crates inherit it, and packages under `packages/` match it.
+[workspace.package]
+version = "4.0.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.99"
+publish = ["pawells"]
+repository = "https://github.com/PhillipAWells/graphql"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# No debuginfo: test binaries and the target directory are about half the size.
+[profile.dev]
+debug = 0
