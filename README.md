@@ -19,7 +19,11 @@ Not released yet. The first builds of version 4.0.0 will be dev builds.
 | [`@pawells/react-graphql`](./packages/react-graphql) | React provider and hooks |
 | [`@pawells/nx-graphql`](./packages/nx-graphql) | Nx executors for schema export and code generation |
 
-A Rust server crate, `pawells-graphql-server`, is planned and not yet in this repository.
+The server is a Rust crate:
+
+| Crate | Purpose |
+| --- | --- |
+| [`pawells-graphql-server`](./crates/graphql-server) | GraphQL server with authentication, limits and subscriptions |
 
 ## Installation
 
@@ -29,13 +33,17 @@ Once released, install the packages you need, for example:
 yarn add @pawells/react-graphql @apollo/client graphql graphql-ws rxjs react react-dom
 ```
 
+The crate is published to the `pawells` Cargo registry; its [README](./crates/graphql-server/README.md) shows how to depend on it.
+
 ## Usage
 
-Each package README shows its use. To develop here, run:
+Each package and crate README shows its use. To develop here, run:
 
 ```bash
 sh scripts/check.sh
 ```
+
+This needs Node, Yarn and a stable Rust toolchain with a C compiler.
 
 ## License
 

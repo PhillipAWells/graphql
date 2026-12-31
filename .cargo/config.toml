@@ -1,0 +1,7 @@
+# The registry that the crates of this repository are published to.
+[registries.pawells]
+index = "sparse+https://cargo-registry.pragma-once.net/"
+
+# Windows without NASM: build `aws-lc-sys` (feature `jwt`) with its prebuilt assembly objects.
+[env]
+AWS_LC_SYS_PREBUILT_NASM = "1"

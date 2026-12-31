@@ -24,6 +24,13 @@
 - Use Yarn Berry only.
 - Support all Node LTS versions that are not end-of-life.
 - Publish only through CI.
+
+### Rust
+
+- Use the latest stable Rust.
+- Format with `rustfmt`.
+- Treat Clippy warnings as errors.
+- Publish nothing to crates.io.
 <!-- <<< baseline -->
 
 ## Project
@@ -31,16 +38,21 @@
 GraphQL utilities, code generation and Nx tooling.
 
 - Check: `sh scripts/check.sh`
+- Layout: the Rust crate is `crates/graphql-server`, the npm packages are in `packages/`.
+- End-to-end test only: `yarn workspace @pawells/graphql-common run test:e2e` (after `yarn build`; needs Cargo).
 
 ## Read on demand
 
 - `README.md`: before changing installation or usage.
+- `crates/graphql-server/SPEC.md`, `packages/*/SPEC.md`: before changing public behaviour.
 
 ## Repository rules
 
-- All packages share one version.
-- This repository is public: never name private projects, hosts, email addresses or local paths in a tracked file.
-- When the wire contract changes, change `testdata/vectors/protocol.json` and every package that asserts it together.
-- `testdata/schema.graphql` is the schema of the example server. Regenerate it from that server once it exists; do not let tests depend on anything else in it.
+- One version: `[workspace.package] version` in `Cargo.toml` and `version` in each `packages/*/package.json`.
+- The crate goes to the `pawells` registry (`.cargo/config.toml`). A published version is permanent. It must be listed in `sources.json` of `PhillipAWells/cargo-registry`.
+- The crate keeps its own `LICENSE`, and nothing its build needs lies outside its directory. Exclude tests that read `testdata/` in its `Cargo.toml`.
+- This repository is public: never name private projects, hosts (the registry URL excepted), email addresses or local paths in a tracked file.
+- When the wire contract changes, change `testdata/vectors/protocol.json` and every package and crate that asserts it together.
+- `testdata/schema.graphql` is the schema of the example server. Regenerate it with `cargo run -p pawells-graphql-server --example demo -- --sdl > testdata/schema.graphql`.
 - Generated client code imports no `@pawells` package.
 - `yarn build` must not need Cargo.

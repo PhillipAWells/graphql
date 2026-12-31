@@ -54,6 +54,7 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "lint": "eslint . && yarn typecheck",
     "test": "vitest run --coverage",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
