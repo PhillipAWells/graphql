@@ -4,7 +4,7 @@ A GraphQL server on `async-graphql` and `axum` with secure defaults: authenticat
 
 ## Installation
 
-Version 4.0.0 is not released yet. Once released, it is in the `pawells` registry. Declare that in `.cargo/config.toml`:
+The crate is in the `pawells` Cargo registry. Declare that in `.cargo/config.toml`:
 
 ```toml
 [registries.pawells]
@@ -15,7 +15,7 @@ index = "sparse+https://cargo-registry.pragma-once.net/"
 [dependencies]
 async-graphql = { version = "7.2.1", default-features = false }
 axum = "0.8"
-pawells-graphql-server = { version = "4", registry = "pawells" }
+pawells-graphql-server = { version = "4.0.0-dev.1", registry = "pawells" }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 ```
 

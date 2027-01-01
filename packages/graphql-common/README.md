@@ -5,14 +5,14 @@ Apollo Client 4 factory, wire contract and Relay types for GraphQL clients.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/PhillipAWells)](https://github.com/sponsors/PhillipAWells)
 
-Version 4.0.0 is not released yet.
+There is no stable release of 4.0.0 yet, only dev builds.
 
 ## Installation
 
-Once released:
+Install the dev build. Without `@dev` you get an empty placeholder until the first release.
 
 ```bash
-yarn add @pawells/graphql-common @apollo/client graphql graphql-ws rxjs
+yarn add @pawells/graphql-common@dev @apollo/client graphql graphql-ws rxjs
 ```
 
 The package is ESM-only and needs Node.js 22.18 or later. The exact contract is in [SPEC.md](./SPEC.md).
