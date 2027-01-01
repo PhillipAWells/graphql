@@ -7,7 +7,7 @@ GraphQL client utilities, a Rust server, code generation and Nx tooling.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/PhillipAWells)](https://github.com/sponsors/PhillipAWells)
 
-Not released yet. The first builds of version 4.0.0 will be dev builds.
+There is no stable release of 4.0.0 yet, only dev builds.
 
 ## Packages
 
@@ -27,13 +27,13 @@ The server is a Rust crate:
 
 ## Installation
 
-Once released, install the packages you need, for example:
+Install the dev builds of the packages you need. Without `@dev` you get an empty placeholder until the first release. For example:
 
 ```bash
-yarn add @pawells/react-graphql @apollo/client graphql graphql-ws rxjs react react-dom
+yarn add @pawells/react-graphql@dev @apollo/client graphql graphql-ws rxjs react react-dom
 ```
 
-The crate will be in the `pawells` Cargo registry; its [README](./crates/graphql-server/README.md) shows how to depend on it.
+The crate is in the `pawells` Cargo registry; its [README](./crates/graphql-server/README.md) shows how to depend on it.
 
 ## Usage
 
