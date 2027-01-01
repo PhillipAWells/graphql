@@ -12,7 +12,8 @@ Version 4.0.0 is not released yet.
 Once released:
 
 ```bash
-yarn add --dev @pawells/nx-graphql @graphql-codegen/cli @graphql-codegen/typescript-operations @graphql-codegen/typed-document-node @pawells/graphql-codegen-ts @pawells/graphql-codegen-react graphql
+yarn add @apollo/client graphql react
+yarn add --dev @pawells/nx-graphql @graphql-codegen/cli @graphql-codegen/typescript-operations @graphql-codegen/typed-document-node @pawells/graphql-codegen-ts @pawells/graphql-codegen-react nx
 ```
 
 The package is ESM-only and needs Node.js 22.18 or later. The exact contract is in [SPEC.md](./SPEC.md).

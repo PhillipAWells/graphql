@@ -4,7 +4,7 @@ A GraphQL server on `async-graphql` and `axum` with secure defaults: authenticat
 
 ## Installation
 
-The crate is published to the `pawells` registry. Declare it in `.cargo/config.toml`:
+Version 4.0.0 is not released yet. Once released, it is in the `pawells` registry. Declare that in `.cargo/config.toml`:
 
 ```toml
 [registries.pawells]
@@ -14,7 +14,9 @@ index = "sparse+https://cargo-registry.pragma-once.net/"
 ```toml
 [dependencies]
 async-graphql = { version = "7.2.1", default-features = false }
+axum = "0.8"
 pawells-graphql-server = { version = "4", registry = "pawells" }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
 ```
 
 ## Usage
@@ -66,7 +68,7 @@ Return `coded_error(ErrorCode::BadUserInput, "...")` for messages that clients m
 
 ### JWT
 
-The `jwt` feature adds `jwt::JwtAuthenticator`. The application supplies the public keys; nothing is fetched.
+The `jwt` feature (`features = ["jwt"]` on the dependency) adds `jwt::JwtAuthenticator`. The application supplies the public keys; nothing is fetched.
 
 The feature builds `aws-lc-sys`, which needs a C compiler. On Windows it also needs NASM, or the environment variable `AWS_LC_SYS_PREBUILT_NASM=1`.
 
@@ -75,7 +77,7 @@ let authenticator = JwtAuthenticator::new(issuer, audience, &[Algorithm::EdDSA])
     .with_key("key-1", DecodingKey::from_ed_pem(public_key_pem)?)?;
 ```
 
-Its backend, `aws-lc-rs`, needs a C compiler to build. Do not also enable `jsonwebtoken`'s `rust_crypto` feature: `jsonwebtoken` then cannot choose a backend and panics.
+Do not also enable `jsonwebtoken`'s `rust_crypto` feature: `jsonwebtoken` then cannot choose a backend and panics.
 
 ### Schema export
 

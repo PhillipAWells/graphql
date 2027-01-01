@@ -12,6 +12,7 @@ Version 4.0.0 is not released yet.
 Once released:
 
 ```bash
+yarn add @apollo/client graphql
 yarn add --dev @pawells/graphql-codegen-ts @graphql-codegen/cli @graphql-codegen/typescript-operations @graphql-codegen/typed-document-node
 ```
 

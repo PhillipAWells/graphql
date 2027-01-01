@@ -35,7 +35,7 @@
 
 ## Project
 
-GraphQL utilities, code generation and Nx tooling.
+GraphQL client utilities, a Rust server, code generation and Nx tooling.
 
 - Check: `sh scripts/check.sh`
 - Layout: the Rust crate is `crates/graphql-server`, the npm packages are in `packages/`.

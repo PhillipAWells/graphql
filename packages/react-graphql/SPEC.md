@@ -4,7 +4,7 @@
 
 | Export | Meaning |
 | --- | --- |
-| `GraphQLProvider` | Props `options`, `sessionKey?`, `fallback?`, `children?` |
+| `GraphQLProvider` | Props (`IGraphQLProviderProps`) `options`, `sessionKey?`, `fallback?`, `children?` |
 | `useConnectionState()` | Current `GraphQLConnectionState` |
 | `useGraphQLReconnect()` | Function that reconnects the socket |
 | `useGraphQLReset()` | Function that clears the cache and reconnects |

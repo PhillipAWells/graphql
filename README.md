@@ -1,6 +1,6 @@
 # graphql
 
-GraphQL utilities, code generation and Nx tooling.
+GraphQL client utilities, a Rust server, code generation and Nx tooling.
 
 [![CI](https://github.com/PhillipAWells/graphql/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/PhillipAWells/graphql/actions/workflows/ci.yml)
 [![Release](https://github.com/PhillipAWells/graphql/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/PhillipAWells/graphql/actions/workflows/release.yml)
@@ -33,7 +33,7 @@ Once released, install the packages you need, for example:
 yarn add @pawells/react-graphql @apollo/client graphql graphql-ws rxjs react react-dom
 ```
 
-The crate is published to the `pawells` Cargo registry; its [README](./crates/graphql-server/README.md) shows how to depend on it.
+The crate will be in the `pawells` Cargo registry; its [README](./crates/graphql-server/README.md) shows how to depend on it.
 
 ## Usage
 
