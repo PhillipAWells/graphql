@@ -55,6 +55,7 @@ function subscribe(client: IGraphQLClient) {
 beforeEach(() => {
 	vi.useFakeTimers();
 	FakeSocket.instances = [];
+	FakeSocket.closesLater = false;
 	fetchMock = vi.fn<typeof fetch>(async () => json({ data: { me: 'ada', post: 'ok' } }));
 	vi.stubGlobal('fetch', fetchMock);
 	vi.stubGlobal('WebSocket', FakeSocket);
@@ -206,6 +207,20 @@ describe('subscriptions', () => {
 		expect(events.error).toMatchObject({ code: 'TOKEN_UNAVAILABLE' });
 		expect(getToken).toHaveBeenCalledTimes(1);
 		expect(FakeSocket.instances).toHaveLength(1);
+	});
+
+	it('stays in the Error state when the socket closes after the failure', async () => {
+		FakeSocket.closesLater = true;
+		const client = withSocket({ getToken: () => Promise.reject(new TypeError('no session')) });
+		const states: GraphQLConnectionState[] = [];
+		client.subscribeConnectionState((state) => states.push(state));
+		const { events } = subscribe(client);
+		await vi.advanceTimersByTimeAsync(0);
+		FakeSocket.instances[0]!.open();
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(events.error).toMatchObject({ code: 'TOKEN_UNAVAILABLE' });
+		expect(FakeSocket.instances[0]!.readyState).toBe(FakeSocket.CLOSED);
+		expect(states).toEqual(['Connecting', 'Error']);
 	});
 
 	it('retries a connection that fails to open', async () => {

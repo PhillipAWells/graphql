@@ -142,6 +142,8 @@ export function createGraphQLClient(options: IGraphQLClientOptions): IGraphQLCli
 				connected: () => setState(GraphQLConnectionState.Connected),
 				closed: () => {
 					if (disposed) return;
+					// The socket can close after the failure that ended the last subscription.
+					if (subscriptions === 0 && state === GraphQLConnectionState.Error) return;
 					setState(subscriptions > 0 ? GraphQLConnectionState.Reconnecting : GraphQLConnectionState.Idle);
 				},
 			},

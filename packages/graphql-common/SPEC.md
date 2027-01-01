@@ -11,6 +11,8 @@
 | `hasErrorCode(error, code)` | Reads GraphQL errors, the body of a failed HTTP response and `GraphQLClientError.code` |
 | `IConnection<T>`, `IEdge<T>`, `IPageInfo`, `connectionNodes` | Relay connections, camelCase fields |
 
+Exported types: `IGraphQLClient`, `IGraphQLClientOptions`, `TokenProvider`, `GraphQLErrorCode`.
+
 Options: `httpUri`, `wsUri?`, `getToken?`, `cache?`, `defaultOptions?`, `onError?`.
 
 ## Behaviour
@@ -21,7 +23,7 @@ Options: `httpUri`, `wsUri?`, `getToken?`, `cache?`, `defaultOptions?`, `onError
 - Queries are attempted up to 3 times on a network failure, 429 or 5xx. Mutations are never retried.
 - The socket opens with the first subscription. State is `Idle` until then and after the last subscription ends.
 - A lost socket is retried up to 5 times with growing delays. Close 4402 (token expired) reconnects with a new token. Closes 1002 (token rejected), 1011, 4409 and 4429 are not retried.
-- State becomes `Error` when a subscription fails for another reason than a GraphQL error.
+- State becomes `Error` when a subscription fails for another reason than a GraphQL error. It stays `Error` when the socket then closes, until a subscription starts or `restartConnection()` is called.
 - `restartConnection()` reconnects at once if a subscription is active. It cannot revive a subscription that already failed.
 - `reset()` clears the store without refetching, then restarts the socket.
 - `dispose()` completes subscriptions, fails running queries and mutations with `DISPOSED`, and leaves no timer or socket. Later operations fail with `DISPOSED`.

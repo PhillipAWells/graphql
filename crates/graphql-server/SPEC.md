@@ -6,17 +6,19 @@ The wire contract shared with the TypeScript packages is in `testdata/vectors/pr
 
 | Item | Behaviour |
 | --- | --- |
-| `GraphqlServer::builder(SchemaBuilder, authenticator)` | `.limits()`, `.allow_anonymous()`, `.introspection()`, `.on_internal_error()`, `.build() -> (axum::Router, Schema)` |
+| `GraphqlServer::builder(SchemaBuilder, authenticator)` | Returns `GraphqlServerBuilder`: `.limits()`, `.allow_anonymous()`, `.introspection()`, `.on_internal_error()`, `.build() -> (axum::Router, Schema)` |
 | `Authenticator` | `authenticate(&BearerToken) -> impl Future<Output = Result<Principal, AuthError>> + Send` |
 | `Principal` | `subject`, `roles`, `expires_at`; `new`, `with_role`, `with_expiry`, `has_role` |
 | `BearerToken` | `new`, `expose`; `Debug` is redacted |
 | `AuthError` | `Missing`, `Invalid`, `Expired`, `Unavailable`; messages never hold the token |
 | `RequireAuth`, `RequireRole` | Field guards: `UNAUTHENTICATED` without a principal, `FORBIDDEN` without the role |
-| `ErrorCode`, `coded_error` | `extensions.code` values |
+| `ErrorCode`, `coded_error` | `extensions.code` values; `ErrorCode::ALL` lists them |
 | `Limits`, `HTTP_PATH`, `WS_PATH` | See below |
 | `Topic<T>` | `new(capacity)`, `publish`, `subscribe`; a lagging subscriber gets an `INTERNAL` error and its stream ends |
 | `export_sdl(&Schema)` | Sorted SDL ending in one line feed |
-| `jwt::JwtAuthenticator` | Feature `jwt` |
+| `jwt::JwtAuthenticator` | Feature `jwt`: `new(issuer, audience, algorithms)`, `.with_key(id, key)`, `.with_roles_claim()`, `.with_leeway()` |
+| `jwt::JwtConfigError` | Error of `new` and `with_key` |
+| `jwt::Algorithm`, `jwt::DecodingKey` | Re-exported from `jsonwebtoken` |
 
 The returned `Schema` has the limits, the execution timeout and error masking; it must be executed inside a Tokio runtime. It does not authenticate.
 

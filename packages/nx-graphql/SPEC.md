@@ -1,5 +1,7 @@
 # @pawells/nx-graphql specification
 
+The package also exports the executors as functions: `buildSchemaExecutor` and `codegenExecutor`, with the types `IBuildSchemaOptions`, `ICodegenOptions` and `ProcessRunner`.
+
 ## build-schema
 
 | Option | Meaning |

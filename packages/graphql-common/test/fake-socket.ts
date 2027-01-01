@@ -13,6 +13,8 @@ export class FakeSocket {
 	static readonly CLOSING = 2;
 	static readonly CLOSED = 3;
 	static instances: FakeSocket[] = [];
+	/** Delivers the close event on a later tick, as a browser does. */
+	static closesLater = false;
 
 	readyState = 0;
 	sent: IMessage[] = [];
@@ -72,6 +74,11 @@ export class FakeSocket {
 
 	close(code: number): void {
 		if (this.readyState >= FakeSocket.CLOSING) return;
+		if (FakeSocket.closesLater) {
+			this.readyState = FakeSocket.CLOSING;
+			setTimeout(() => this.serverClose(code), 10);
+			return;
+		}
 		this.serverClose(code);
 	}
 }
